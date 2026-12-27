@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lecture Kana N5" />
+  <meta name="theme-color" content="#0d0d10" />
+  <title>Lecture Kana N5 — Lecture fluide par blocs</title>
+
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f43f5e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='64' fill='white'%3E読%3C/text%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            appbg: '#0d0d10',
+            card: '#17171c',
+            accent: '#f43f5e',
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Hiragino Sans', 'Noto Sans JP', 'sans-serif'],
+            jp: ['Hiragino Sans', 'Noto Sans JP', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      background-color: #0d0d10;
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .pt-safe { padding-top: max(12px, var(--safe-top)); }
+    .pb-safe { padding-bottom: max(10px, var(--safe-bottom)); }
+    .main-pad-bottom { padding-bottom: calc(92px + var(--safe-bottom)); }
+    .tap-scale { transition: transform 0.08s ease; }
+    .tap-scale:active { transform: scale(0.97); }
+    @keyframes flashIn {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .flash-in { animation: flashIn 0.09s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0d0d10] text-[#f4f4f5] antialiased selection:bg-rose-500/30">
+
+  <!-- Header compact -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#0d0d10]/90 backdrop-blur-xl pt-safe px-4 pb-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-rose-700 flex items-center justify-center font-jp font-extrabold text-base text-white shadow-lg shadow-rose-500/25 shrink-0">
+          読
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight truncate">Lecture Kana N5</h1>
+          <p id="header-stats" class="text-[11px] text-[#a1a1aa] truncate">0 lu · Série 0</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="tts-rate-btn" type="button" class="tap-scale px-2.5 py-1.5 rounded-xl bg-[#17171c] border border-zinc-800 text-xs font-semibold text-zinc-200 hover:border-rose-500/50 transition-colors" title="Vitesse de lecture audio TTS">
+          1.0x
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 w-full max-w-xl mx-auto px-4 pt-4 main-pad-bottom space-y-4">
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 1 : FLASH (Reconnaissance globale par exposition courte)     -->
+    <!-- =================================================================== -->
+    <section id="tab-flash" class="app-tab space-y-4">
+      <!-- Filters & Duration -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-[#17171c] p-1 rounded-xl border border-zinc-800" role="group" aria-label="Filtre écriture">
+          <button data-ffilter="ALL" type="button" class="flash-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500 text-white transition-colors">Tous</button>
+          <button data-ffilter="HIRA" type="button" class="flash-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors">Hiragana</button>
+          <button data-ffilter="KATA" type="button" class="flash-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors">Katakana</button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-[#17171c] p-1 rounded-xl border border-zinc-800" role="group" aria-label="Durée d'exposition">
+          <button data-fdur="1200" type="button" class="flash-dur-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors">1.2s</button>
+          <button data-fdur="800" type="button" class="flash-dur-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition-colors">0.8s</button>
+          <button data-fdur="500" type="button" class="flash-dur-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors">0.5s</button>
+        </div>
+      </div>
+
+      <!-- Flash Card -->
+      <div id="flash-card" class="bg-[#17171c] border border-zinc-800 rounded-3xl p-6 min-h-[260px] flex flex-col items-center justify-center text-center gap-4 select-none cursor-pointer transition-colors hover:border-zinc-700">
+        <div id="flash-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-800 text-[#a1a1aa] border border-zinc-700">
+          Prêt
+        </div>
+
+        <div id="flash-display" class="font-jp text-4xl sm:text-5xl font-extrabold text-white tracking-wide leading-tight min-h-[60px] flex items-center justify-center">
+          Prêt ?
+        </div>
+
+        <div id="flash-meaning" class="hidden text-sm font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-1.5 rounded-full">
+          Traduction
+        </div>
+
+        <p id="flash-hint" class="text-xs text-[#a1a1aa]">
+          Appuie sur <span class="text-white font-semibold">Lancer</span> (ou Espace / la carte) pour flasher un mot entier.
+        </p>
+
+        <!-- Progress bar for flash duration -->
+        <div class="w-full max-w-xs h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="flash-timer-bar" class="h-full bg-rose-500 w-0"></div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div id="flash-controls-start" class="grid grid-cols-1">
+        <button id="btn-flash-start" type="button" class="tap-scale w-full py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm shadow-lg shadow-rose-500/20">
+          ⚡ Lancer le flash
+        </button>
+      </div>
+
+      <div id="flash-controls-after" class="hidden space-y-2.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-flash-audio" type="button" class="tap-scale py-3 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-sm font-semibold text-white">
+            🔊 Écouter
+          </button>
+          <button id="btn-flash-reveal" type="button" class="tap-scale py-3 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-sm font-semibold text-white">
+            👁 Révéler
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-flash-miss" type="button" class="tap-scale py-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-sm hover:bg-rose-500/25">
+            Raté
+          </button>
+          <button id="btn-flash-ok" type="button" class="tap-scale py-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-sm hover:bg-emerald-500/25">
+            Fluide !
+          </button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-center text-[#a1a1aa]">
+        Astuce : ne tente pas d'épeler. Laisse ton œil photographier la silhouette du bloc.
+      </p>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 2 : CHUNKS (Découpage visuel par briques grammaticales)      -->
+    <!-- =================================================================== -->
+    <section id="tab-chunks" class="app-tab hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-[#17171c] p-1 rounded-xl border border-zinc-800 overflow-x-auto" role="group" aria-label="Catégorie phrases">
+          <button data-cfilter="ALL" type="button" class="chunk-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500 text-white transition-colors whitespace-nowrap">Tous</button>
+          <button data-cfilter="VERB" type="button" class="chunk-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors whitespace-nowrap">Verbes / Poli</button>
+          <button data-cfilter="ADJ" type="button" class="chunk-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors whitespace-nowrap">Adjectifs / Noms</button>
+        </div>
+        <span id="chunk-counter" class="text-[11px] font-semibold text-[#a1a1aa] shrink-0">1 / 20</span>
+      </div>
+
+      <div class="bg-[#17171c] border border-zinc-800 rounded-3xl p-5 space-y-5 min-h-[240px] flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span id="chunk-cat-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">Verbes / Poli</span>
+          <span id="chunk-mode-label" class="text-[11px] text-[#a1a1aa]">Lecture brute</span>
+        </div>
+
+        <!-- Sentence display: raw or chunked badges -->
+        <div id="chunk-sentence-area" class="py-4 flex flex-wrap items-center justify-center gap-2 min-h-[96px]"></div>
+
+        <!-- Legend shown when chunks are visible -->
+        <div id="chunk-legend" class="hidden flex flex-wrap items-center justify-center gap-2 text-[10px] text-[#a1a1aa]">
+          <span class="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-zinc-200">Nom / Thème</span>
+          <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/35 text-sky-300">Particule</span>
+          <span class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/35 text-rose-300">Terminaison / Bloc</span>
+        </div>
+
+        <!-- Translation -->
+        <div class="border-t border-zinc-800/90 pt-3 flex items-center justify-between gap-2">
+          <p id="chunk-translation" class="text-xs text-[#a1a1aa] italic">Traduction masquée</p>
+          <button id="btn-chunk-tr" type="button" class="text-xs font-semibold text-rose-400 hover:text-rose-300 shrink-0">
+            Voir la trad.
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5">
+        <button id="btn-chunk-toggle" type="button" class="tap-scale w-full py-3 rounded-2xl bg-[#17171c] border border-rose-500/40 text-rose-300 font-bold text-sm hover:bg-rose-500/10">
+          Afficher le découpage
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-chunk-audio" type="button" class="tap-scale py-3.5 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-sm font-semibold text-white">
+            🔊 Lire la phrase
+          </button>
+          <button id="btn-chunk-next" type="button" class="tap-scale py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-sm font-bold text-white shadow-lg shadow-rose-500/20">
+            Suivant →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 3 : RSVP (Défilement forcé / Karaoké de lecture)             -->
+    <!-- =================================================================== -->
+    <section id="tab-rsvp" class="app-tab hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-[#17171c] p-1 rounded-xl border border-zinc-800" role="group" aria-label="Vitesse par mora">
+          <button data-rspeed="220" type="button" class="rsvp-speed-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#a1a1aa] hover:text-white transition-colors">Lent (220ms)</button>
+          <button data-rspeed="160" type="button" class="rsvp-speed-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500 text-white transition-colors">Normal (160ms)</button>
+          <button data-rspeed="110" type="button" class="rsvp-speed-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#a1a1aa] hover:text-white transition-colors">Rapide (110ms)</button>
+        </div>
+        <span id="rsvp-counter" class="text-[11px] font-semibold text-[#a1a1aa]">1 / 15</span>
+      </div>
+
+      <div class="bg-[#17171c] border border-zinc-800 rounded-3xl p-6 min-h-[250px] flex flex-col items-center justify-between text-center gap-4">
+        <div class="w-full space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] text-[#a1a1aa]">
+            <span id="rsvp-status">Prêt à lancer</span>
+            <span id="rsvp-step">0 / 0</span>
+          </div>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div id="rsvp-progress" class="h-full bg-rose-500 w-0 transition-all duration-150"></div>
+          </div>
+        </div>
+
+        <div id="rsvp-word" class="font-jp text-4xl sm:text-5xl font-extrabold text-white tracking-wide min-h-[68px] flex items-center justify-center">
+          ▶
+        </div>
+
+        <div id="rsvp-reveal-box" class="hidden w-full bg-[#0d0d10] border border-zinc-800 rounded-2xl p-3.5 space-y-1 text-center">
+          <div id="rsvp-full-jp" class="font-jp text-base font-bold text-white leading-relaxed"></div>
+          <div id="rsvp-full-fr" class="text-xs text-emerald-300"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btn-rsvp-play" type="button" class="tap-scale py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-rose-500/20">
+          ▶ Lancer
+        </button>
+        <button id="btn-rsvp-pause" type="button" class="tap-scale py-3.5 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-white font-semibold text-xs sm:text-sm">
+          ⏸ Pause
+        </button>
+        <button id="btn-rsvp-replay" type="button" class="tap-scale py-3.5 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-white font-semibold text-xs sm:text-sm">
+          ↺ Rejouer
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-rsvp-reveal" type="button" class="tap-scale py-3 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-xs sm:text-sm font-semibold text-white">
+          👁 Phrase &amp; trad.
+        </button>
+        <button id="btn-rsvp-audio" type="button" class="tap-scale py-3 rounded-2xl bg-[#17171c] border border-zinc-800 hover:border-zinc-700 text-xs sm:text-sm font-semibold text-white">
+          🔊 Audio complet
+        </button>
+      </div>
+
+      <button id="btn-rsvp-next" type="button" class="tap-scale w-full py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-sm">
+        Phrase suivante →
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Barre de navigation fixe en bas (3 onglets) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-[#0d0d10]/95 backdrop-blur-xl pb-safe px-3 pt-2">
+    <div class="max-w-xl mx-auto grid grid-cols-3 gap-2">
+      <button data-tab="flash" type="button" class="nav-btn tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-rose-400 transition-colors">
+        <span class="text-lg leading-none mb-0.5">⚡</span>
+        <span class="text-[11px] font-semibold">Flash</span>
+      </button>
+      <button data-tab="chunks" type="button" class="nav-btn tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-[#a1a1aa] transition-colors">
+        <span class="text-lg leading-none mb-0.5">🧱</span>
+        <span class="text-[11px] font-semibold">Chunks</span>
+      </button>
+      <button data-tab="rsvp" type="button" class="nav-btn tap-scale flex flex-col items-center justify-center py-1.5 rounded-xl text-[#a1a1aa] transition-colors">
+        <span class="text-lg leading-none mb-0.5">⏩</span>
+        <span class="text-[11px] font-semibold">RSVP</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // BANQUE DE DONNÉES : FLASH (42 Hiragana + 42 Katakana, zéro rōmaji)
+    // =========================================================================
+    const FLASH_WORDS = [
+      // Hiragana (verbes conjugués, adjectifs, noms courants N5)
+      { w: 'たべます', t: 'manger (poli)', s: 'HIRA' },
+      { w: 'たべません', t: 'ne pas manger', s: 'HIRA' },
+      { w: 'のみます', t: 'boire (poli)', s: 'HIRA' },
+      { w: 'のみました', t: 'a bu (poli)', s: 'HIRA' },
+      { w: 'いきます', t: 'aller (poli)', s: 'HIRA' },
+      { w: 'いきません', t: 'ne pas aller', s: 'HIRA' },
+      { w: 'きました', t: 'est venu (poli)', s: 'HIRA' },
+      { w: 'みました', t: 'a regardé (poli)', s: 'HIRA' },
+      { w: 'かえります', t: 'rentrer (poli)', s: 'HIRA' },
+      { w: 'おきます', t: 'se lever (poli)', s: 'HIRA' },
+      { w: 'ねます', t: 'dormir (poli)', s: 'HIRA' },
+      { w: 'かいます', t: 'acheter (poli)', s: 'HIRA' },
+      { w: 'よみます', t: 'lire (poli)', s: 'HIRA' },
+      { w: 'かきます', t: 'écrire (poli)', s: 'HIRA' },
+      { w: 'ききます', t: 'écouter (poli)', s: 'HIRA' },
+      { w: 'はなします', t: 'parler (poli)', s: 'HIRA' },
+      { w: 'まちます', t: 'attendre (poli)', s: 'HIRA' },
+      { w: 'わかります', t: 'comprendre (poli)', s: 'HIRA' },
+      { w: 'おいしい', t: 'délicieux', s: 'HIRA' },
+      { w: 'たのしい', t: 'amusant / agréable', s: 'HIRA' },
+      { w: 'あたらしい', t: 'nouveau', s: 'HIRA' },
+      { w: 'おおきい', t: 'grand', s: 'HIRA' },
+      { w: 'ちいさい', t: 'petit', s: 'HIRA' },
+      { w: 'たかい', t: 'cher / haut', s: 'HIRA' },
+      { w: 'やすい', t: 'pas cher', s: 'HIRA' },
+      { w: 'あつい', t: 'chaud', s: 'HIRA' },
+      { w: 'さむい', t: 'froid', s: 'HIRA' },
+      { w: 'いそがしい', t: 'occupé', s: 'HIRA' },
+      { w: 'おもしろい', t: 'intéressant', s: 'HIRA' },
+      { w: 'むずかしい', t: 'difficile', s: 'HIRA' },
+      { w: 'やさしい', t: 'facile / gentil', s: 'HIRA' },
+      { w: 'しずか', t: 'calme', s: 'HIRA' },
+      { w: 'きれい', t: 'beau / propre', s: 'HIRA' },
+      { w: 'がっこう', t: 'école', s: 'HIRA' },
+      { w: 'ともだち', t: 'ami(e)', s: 'HIRA' },
+      { w: 'せんせい', t: 'professeur', s: 'HIRA' },
+      { w: 'でんしゃ', t: 'train', s: 'HIRA' },
+      { w: 'じてんしゃ', t: 'vélo', s: 'HIRA' },
+      { w: 'としょかん', t: 'bibliothèque', s: 'HIRA' },
+      { w: 'あさごはん', t: 'petit-déjeuner', s: 'HIRA' },
+      { w: 'にちようび', t: 'dimanche', s: 'HIRA' },
+      { w: 'べんきょう', t: 'étude / révision', s: 'HIRA' },
+
+      // Katakana (gairaigo courants)
+      { w: 'チョコレート', t: 'chocolat', s: 'KATA' },
+      { w: 'スケジュール', t: 'planning / emploi du temps', s: 'KATA' },
+      { w: 'レストラン', t: 'restaurant', s: 'KATA' },
+      { w: 'コンビニ', t: 'supérette (konbini)', s: 'KATA' },
+      { w: 'インターネット', t: 'internet', s: 'KATA' },
+      { w: 'スマートフォン', t: 'smartphone', s: 'KATA' },
+      { w: 'アルバイト', t: 'petit boulot', s: 'KATA' },
+      { w: 'エアコン', t: 'climatiseur', s: 'KATA' },
+      { w: 'コーヒー', t: 'café', s: 'KATA' },
+      { w: 'ジュース', t: 'jus', s: 'KATA' },
+      { w: 'アイスクリーム', t: 'glace', s: 'KATA' },
+      { w: 'スーパー', t: 'supermarché', s: 'KATA' },
+      { w: 'デパート', t: 'grand magasin', s: 'KATA' },
+      { w: 'ホテル', t: 'hôtel', s: 'KATA' },
+      { w: 'タクシー', t: 'taxi', s: 'KATA' },
+      { w: 'エレベーター', t: 'ascenseur', s: 'KATA' },
+      { w: 'エスカレーター', t: 'escalator', s: 'KATA' },
+      { w: 'パソコン', t: 'ordinateur', s: 'KATA' },
+      { w: 'テレビ', t: 'télévision', s: 'KATA' },
+      { w: 'カメラ', t: 'appareil photo', s: 'KATA' },
+      { w: 'テーブル', t: 'table', s: 'KATA' },
+      { w: 'シャワー', t: 'douche', s: 'KATA' },
+      { w: 'タオル', t: 'serviette', s: 'KATA' },
+      { w: 'スリッパ', t: 'chaussons', s: 'KATA' },
+      { w: 'チケット', t: 'billet / ticket', s: 'KATA' },
+      { w: 'プレゼント', t: 'cadeau', s: 'KATA' },
+      { w: 'ニュース', t: 'actualités', s: 'KATA' },
+      { w: 'スポーツ', t: 'sport', s: 'KATA' },
+      { w: 'サッカー', t: 'football', s: 'KATA' },
+      { w: 'テニス', t: 'tennis', s: 'KATA' },
+      { w: 'ピアノ', t: 'piano', s: 'KATA' },
+      { w: 'ギター', t: 'guitare', s: 'KATA' },
+      { w: 'アニメーション', t: 'animation', s: 'KATA' },
+      { w: 'メッセージ', t: 'message', s: 'KATA' },
+      { w: 'カレンダー', t: 'calendrier', s: 'KATA' },
+      { w: 'メモ', t: 'note / mémo', s: 'KATA' },
+      { w: 'プラスチック', t: 'plastique', s: 'KATA' },
+      { w: 'シャンプー', t: 'shampoing', s: 'KATA' },
+      { w: 'ポケット', t: 'poche', s: 'KATA' },
+      { w: 'シャツ', t: 'chemise', s: 'KATA' },
+      { w: 'ネクタイ', t: 'cravate', s: 'KATA' },
+      { w: 'メニュー', t: 'menu', s: 'KATA' },
+    ];
+
+    // =========================================================================
+    // BANQUE DE DONNÉES : CHUNKS (20 phrases courtes N5 découpées en blocs)
+    // types : 'n' (nom/base), 'p' (particule), 'e' (terminaison/bloc clé)
+    // =========================================================================
+    const CHUNK_SENTENCES = [
+      { cat: 'VERB', fr: 'Chaque matin, je bois du café.', chunks: [{ t: 'まいあさ', k: 'n' }, { t: 'コーヒー', k: 'n' }, { t: 'を', k: 'p' }, { t: 'のみます', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Demain, je ne vais pas à l’école.', chunks: [{ t: 'あした', k: 'n' }, { t: 'がっこう', k: 'n' }, { t: 'に', k: 'p' }, { t: 'いきません', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Hier, j’ai regardé un film.', chunks: [{ t: 'きのう', k: 'n' }, { t: 'えいが', k: 'n' }, { t: 'を', k: 'p' }, { t: 'みました', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Je n’ai pas pris le petit-déjeuner.', chunks: [{ t: 'あさごはん', k: 'n' }, { t: 'を', k: 'p' }, { t: 'たべませんでした', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Je veux aller au Japon.', chunks: [{ t: 'にほん', k: 'n' }, { t: 'に', k: 'p' }, { t: 'いきたいです', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Je veux acheter un nouveau téléphone.', chunks: [{ t: 'あたらしい', k: 'n' }, { t: 'スマホ', k: 'n' }, { t: 'を', k: 'p' }, { t: 'かいたいです', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Parlez lentement, s’il vous plaît.', chunks: [{ t: 'ゆっくり', k: 'n' }, { t: 'はなして', k: 'e' }, { t: 'ください', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Attendez ici un instant, SVP.', chunks: [{ t: 'ここ', k: 'n' }, { t: 'で', k: 'p' }, { t: 'ちょっと', k: 'n' }, { t: 'まって', k: 'e' }, { t: 'ください', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'Je rentre à la maison en train.', chunks: [{ t: 'でんしゃ', k: 'n' }, { t: 'で', k: 'p' }, { t: 'うち', k: 'n' }, { t: 'に', k: 'p' }, { t: 'かえります', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'VERB', fr: 'J’étudie à la bibliothèque avec un ami.', chunks: [{ t: 'ともだち', k: 'n' }, { t: 'と', k: 'p' }, { t: 'としょかん', k: 'n' }, { t: 'で', k: 'p' }, { t: 'べんきょうします', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Ce restaurant est très délicieux.', chunks: [{ t: 'この', k: 'n' }, { t: 'レストラン', k: 'n' }, { t: 'は', k: 'p' }, { t: 'とても', k: 'n' }, { t: 'おいしいです', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Cette chambre n’est pas calme.', chunks: [{ t: 'この', k: 'n' }, { t: 'へや', k: 'n' }, { t: 'は', k: 'p' }, { t: 'しずか', k: 'n' }, { t: 'じゃないです', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Hier, il a fait chaud.', chunks: [{ t: 'きのう', k: 'n' }, { t: 'は', k: 'p' }, { t: 'あつかった', k: 'e' }, { t: 'です', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Ce livre n’était pas cher.', chunks: [{ t: 'この', k: 'n' }, { t: 'ほん', k: 'n' }, { t: 'は', k: 'p' }, { t: 'たかくなかった', k: 'e' }, { t: 'です', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'C’était un week-end amusant.', chunks: [{ t: 'しゅうまつ', k: 'n' }, { t: 'は', k: 'p' }, { t: 'たのしかった', k: 'e' }, { t: 'です', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Ceci n’est pas mon sac.', chunks: [{ t: 'これ', k: 'n' }, { t: 'は', k: 'p' }, { t: 'わたしの', k: 'p' }, { t: 'かばん', k: 'n' }, { t: 'じゃないです', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Ce parc était très propre.', chunks: [{ t: 'その', k: 'n' }, { t: 'こうえん', k: 'n' }, { t: 'は', k: 'p' }, { t: 'とても', k: 'n' }, { t: 'きれい', k: 'n' }, { t: 'でした', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Je n’aime pas le brocoli.', chunks: [{ t: 'わたし', k: 'n' }, { t: 'は', k: 'p' }, { t: 'ブロッコリー', k: 'n' }, { t: 'が', k: 'p' }, { t: 'すきじゃないです', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Le japonais n’est pas facile.', chunks: [{ t: 'にほんご', k: 'n' }, { t: 'は', k: 'p' }, { t: 'やさしくない', k: 'e' }, { t: 'です', k: 'e' }, { t: '。', k: 'n' }] },
+      { cat: 'ADJ', fr: 'Ce temps est vraiment bon.', chunks: [{ t: 'きょう', k: 'n' }, { t: 'は', k: 'p' }, { t: 'いい', k: 'n' }, { t: 'てんき', k: 'n' }, { t: 'ですね', k: 'e' }, { t: '。', k: 'n' }] },
+    ];
+
+    // =========================================================================
+    // BANQUE DE DONNÉES : RSVP (15 phrases naturelles N5 bloc par bloc)
+    // =========================================================================
+    const RSVP_SENTENCES = [
+      { blocks: ['きょうは', 'あついです', 'ね。'], fr: 'Il fait chaud aujourd’hui, n’est-ce pas ?' },
+      { blocks: ['あした', 'とうきょうに', 'いきます。'], fr: 'Demain, je vais à Tokyo.' },
+      { blocks: ['まいあさ', 'しちじに', 'おきます。'], fr: 'Chaque matin, je me lève à 7 heures.' },
+      { blocks: ['コンビニで', 'コーヒーを', 'かいました。'], fr: 'J’ai acheté un café au konbini.' },
+      { blocks: ['その', 'レストランは', 'とても', 'おいしいですよ。'], fr: 'Ce restaurant est très bon, tu sais.' },
+      { blocks: ['しゅうまつに', 'ともだちと', 'えいがを', 'みました。'], fr: 'Le week-end, j’ai regardé un film avec des amis.' },
+      { blocks: ['ゆっくり', 'はなして', 'ください。'], fr: 'Parlez lentement, s’il vous plaît.' },
+      { blocks: ['ここに', 'すわっても', 'いいですか。'], fr: 'Puis-je m’asseoir ici ?' },
+      { blocks: ['わたしは', 'チョコレートが', 'だいすきです。'], fr: 'J’adore le chocolat.' },
+      { blocks: ['でんしゃで', 'がっこうまで', 'いきました。'], fr: 'Je suis allé à l’école en train.' },
+      { blocks: ['この', 'ほんは', 'あまり', 'むずかしくないです。'], fr: 'Ce livre n’est pas très difficile.' },
+      { blocks: ['きのうは', 'ほんとうに', 'たのしかったです。'], fr: 'Hier, c’était vraiment amusant.' },
+      { blocks: ['パソコンで', 'スケジュールを', 'みます。'], fr: 'Je regarde mon planning sur l’ordinateur.' },
+      { blocks: ['よるに', 'エアコンを', 'けします。'], fr: 'Le soir, j’éteins la climatisation.' },
+      { blocks: ['あしたの', 'あさごはんは', 'まだ', 'たべていません。'], fr: 'Je n’ai pas encore mangé le petit-déjeuner de demain.' },
+    ];
+
+    // =========================================================================
+    // STATE, LOCALSTORAGE & AUDIO TTS
+    // =========================================================================
+    const STORE_KEY = 'lecture_kana_n5_v1';
+    const DEFAULT_STATE = { readCount: 0, streak: 0, bestStreak: 0, ttsRate: 1.0 };
+    let state = loadState();
+    let jaVoice = null;
+
+    // Flash state
+    let flashFilter = 'ALL';
+    let flashDuration = 800;
+    let flashCurrent = null;
+    let flashPhase = 'IDLE'; // IDLE | SHOWING | HIDDEN | REVEALED
+    let flashTimer = null;
+
+    // Chunks state
+    let chunkFilter = 'ALL';
+    let chunkIndex = 0;
+    let chunkShowSplit = false;
+    let chunkShowTr = false;
+
+    // RSVP state
+    let rsvpSpeed = 160; // ms par mora
+    let rsvpIndex = 0;
+    let rsvpBlockIdx = 0;
+    let rsvpRunning = false;
+    let rsvpFinished = false;
+    let rsvpTimer = null;
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (!raw || typeof raw !== 'object') return { ...DEFAULT_STATE };
+        return {
+          readCount: Number(raw.readCount) || 0,
+          streak: Number(raw.streak) || 0,
+          bestStreak: Number(raw.bestStreak) || 0,
+          ttsRate: [0.8, 1.0, 1.2].includes(Number(raw.ttsRate)) ? Number(raw.ttsRate) : 1.0,
+        };
+      } catch {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+      document.getElementById('header-stats').textContent = `${state.readCount} lu${state.readCount > 1 ? 's' : ''} · Série ${state.streak}`;
+    }
+
+    function detectJaVoice() {
+      if (!('speechSynthesis' in window)) return;
+      jaVoice = window.speechSynthesis.getVoices().find(v => v.lang?.toLowerCase().startsWith('ja')) || null;
+    }
+
+    function speakJP(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        u.rate = state.ttsRate;
+        if (jaVoice) u.voice = jaVoice;
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      clearTimeout(flashTimer);
+      stopRsvp();
+      document.querySelectorAll('.app-tab').forEach(s => s.classList.toggle('hidden', s.id !== `tab-${tab}`));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('text-rose-400', active);
+        b.classList.toggle('text-[#a1a1aa]', !active);
+      });
+    }
+
+    // =========================================================================
+    // ONGLET 1 : FLASH
+    // =========================================================================
+    function getFlashPool() {
+      return flashFilter === 'ALL' ? FLASH_WORDS : FLASH_WORDS.filter(x => x.s === flashFilter);
+    }
+
+    function triggerFlash() {
+      clearTimeout(flashTimer);
+      const pool = getFlashPool();
+      if (!pool.length) return;
+      flashCurrent = pool[Math.floor(Math.random() * pool.length)];
+      flashPhase = 'SHOWING';
+
+      const display = document.getElementById('flash-display');
+      const badge = document.getElementById('flash-badge');
+      const meaning = document.getElementById('flash-meaning');
+      const hint = document.getElementById('flash-hint');
+      const bar = document.getElementById('flash-timer-bar');
+
+      badge.textContent = flashCurrent.s === 'HIRA' ? 'Hiragana' : 'Katakana';
+      badge.className = flashCurrent.s === 'HIRA'
+        ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+        : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+
+      display.textContent = flashCurrent.w;
+      display.classList.remove('flash-in');
+      void display.offsetWidth;
+      display.classList.add('flash-in');
+      meaning.classList.add('hidden');
+      hint.textContent = 'Photographie le bloc entier…';
+
+      document.getElementById('flash-controls-start').classList.add('hidden');
+      document.getElementById('flash-controls-after').classList.add('hidden');
+
+      bar.style.transition = 'none';
+      bar.style.width = '100%';
+      requestAnimationFrame(() => {
+        bar.style.transition = `width ${flashDuration}ms linear`;
+        bar.style.width = '0%';
+      });
+
+      flashTimer = setTimeout(() => {
+        flashPhase = 'HIDDEN';
+        display.textContent = '？？？';
+        hint.textContent = 'Lis-le dans ta tête, puis vérifie ou note ta fluidité.';
+        document.getElementById('flash-controls-after').classList.remove('hidden');
+      }, flashDuration);
+    }
+
+    function revealFlash() {
+      if (!flashCurrent || flashPhase === 'SHOWING') return;
+      flashPhase = 'REVEALED';
+      document.getElementById('flash-display').textContent = flashCurrent.w;
+      const meaning = document.getElementById('flash-meaning');
+      meaning.textContent = flashCurrent.t;
+      meaning.classList.remove('hidden');
+      document.getElementById('flash-hint').textContent = 'Évalue ta lecture pour passer au mot suivant.';
+    }
+
+    function answerFlash(ok) {
+      if (!flashCurrent) return;
+      state.readCount += 1;
+      if (ok) {
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+      } else {
+        state.streak = 0;
+      }
+      saveState();
+      triggerFlash();
+    }
+
+    // =========================================================================
+    // ONGLET 2 : CHUNKS
+    // =========================================================================
+    function getChunkPool() {
+      return chunkFilter === 'ALL' ? CHUNK_SENTENCES : CHUNK_SENTENCES.filter(c => c.cat === chunkFilter);
+    }
+
+    function renderChunk() {
+      const pool = getChunkPool();
+      if (!pool.length) return;
+      if (chunkIndex >= pool.length) chunkIndex = 0;
+      const item = pool[chunkIndex];
+
+      document.getElementById('chunk-counter').textContent = `${chunkIndex + 1} / ${pool.length}`;
+      const badge = document.getElementById('chunk-cat-badge');
+      badge.textContent = item.cat === 'VERB' ? 'Verbes / Poli' : 'Adjectifs / Noms';
+      badge.className = item.cat === 'VERB'
+        ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30'
+        : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+      document.getElementById('chunk-mode-label').textContent = chunkShowSplit ? 'Blocs affichés' : 'Lecture brute';
+      document.getElementById('btn-chunk-toggle').textContent = chunkShowSplit ? 'Masquer le découpage' : 'Afficher le découpage';
+      document.getElementById('chunk-legend').classList.toggle('hidden', !chunkShowSplit);
+
+      const area = document.getElementById('chunk-sentence-area');
+      if (!chunkShowSplit) {
+        const raw = item.chunks.map(c => c.t).join('');
+        area.innerHTML = `<p class="font-jp text-2xl sm:text-3xl font-extrabold text-white text-center leading-relaxed tracking-wide">${raw}</p>`;
+      } else {
+        area.innerHTML = item.chunks.map(c => {
+          if (c.t === '。') return `<span class="font-jp text-2xl font-bold text-[#a1a1aa]">。</span>`;
+          let cls = 'bg-zinc-800/90 border-zinc-700 text-white';
+          if (c.k === 'p') cls = 'bg-sky-500/15 border-sky-500/40 text-sky-300';
+          if (c.k === 'e') cls = 'bg-rose-500/15 border-rose-500/40 text-rose-300';
+          return `<span class="font-jp text-lg sm:text-xl font-bold px-2.5 py-1.5 rounded-xl border ${cls}">${c.t}</span>`;
+        }).join('');
+      }
+
+      const tr = document.getElementById('chunk-translation');
+      const trBtn = document.getElementById('btn-chunk-tr');
+      if (chunkShowTr) {
+        tr.textContent = item.fr;
+        tr.className = 'text-xs sm:text-sm font-medium text-emerald-300';
+        trBtn.textContent = 'Masquer';
+      } else {
+        tr.textContent = 'Traduction masquée';
+        tr.className = 'text-xs text-[#a1a1aa] italic';
+        trBtn.textContent = 'Voir la trad.';
+      }
+    }
+
+    // =========================================================================
+    // ONGLET 3 : RSVP (Défilement forcé bloc par bloc)
+    // =========================================================================
+    function stopRsvp() {
+      rsvpRunning = false;
+      clearTimeout(rsvpTimer);
+    }
+
+    function renderRsvpMeta() {
+      const item = RSVP_SENTENCES[rsvpIndex];
+      document.getElementById('rsvp-counter').textContent = `${rsvpIndex + 1} / ${RSVP_SENTENCES.length}`;
+      document.getElementById('rsvp-step').textContent = `${Math.min(rsvpBlockIdx, item.blocks.length)} / ${item.blocks.length}`;
+      const pct = Math.round((Math.min(rsvpBlockIdx, item.blocks.length) / item.blocks.length) * 100);
+      document.getElementById('rsvp-progress').style.width = `${pct}%`;
+      document.getElementById('rsvp-full-jp').textContent = item.blocks.join(' ');
+      document.getElementById('rsvp-full-fr').textContent = item.fr;
+    }
+
+    function stepRsvp() {
+      if (!rsvpRunning) return;
+      const item = RSVP_SENTENCES[rsvpIndex];
+      if (rsvpBlockIdx >= item.blocks.length) {
+        rsvpRunning = false;
+        rsvpFinished = true;
+        document.getElementById('rsvp-word').textContent = '✓';
+        document.getElementById('rsvp-status').textContent = 'Terminé ! Vérifie ou rejoue.';
+        state.readCount += 1;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        saveState();
+        renderRsvpMeta();
+        return;
+      }
+
+      const block = item.blocks[rsvpBlockIdx++];
+      const wordEl = document.getElementById('rsvp-word');
+      wordEl.textContent = block;
+      wordEl.classList.remove('flash-in');
+      void wordEl.offsetWidth;
+      wordEl.classList.add('flash-in');
+      document.getElementById('rsvp-status').textContent = 'En cours…';
+      renderRsvpMeta();
+
+      const moraCount = Math.max(2, block.replace(/[。、]/g, '').length);
+      const delay = moraCount * rsvpSpeed;
+      rsvpTimer = setTimeout(stepRsvp, delay);
+    }
+
+    function playRsvp(reset = false) {
+      if (reset || rsvpFinished) {
+        rsvpBlockIdx = 0;
+        rsvpFinished = false;
+        document.getElementById('rsvp-reveal-box').classList.add('hidden');
+      }
+      if (rsvpRunning) return;
+      rsvpRunning = true;
+      stepRsvp();
+    }
+
+    function loadRsvpSentence(nextIdx) {
+      stopRsvp();
+      rsvpIndex = (nextIdx + RSVP_SENTENCES.length) % RSVP_SENTENCES.length;
+      rsvpBlockIdx = 0;
+      rsvpFinished = false;
+      document.getElementById('rsvp-word').textContent = '▶';
+      document.getElementById('rsvp-status').textContent = 'Prêt à lancer';
+      document.getElementById('rsvp-reveal-box').classList.add('hidden');
+      renderRsvpMeta();
+    }
+
+    // =========================================================================
+    // INIT & EVENTS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      saveState();
+      detectJaVoice();
+      if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = detectJaVoice;
+      }
+
+      const rateBtn = document.getElementById('tts-rate-btn');
+      rateBtn.textContent = `${state.ttsRate.toFixed(1)}x`;
+      rateBtn.addEventListener('click', () => {
+        const rates = [0.8, 1.0, 1.2];
+        const next = rates[(rates.indexOf(state.ttsRate) + 1) % rates.length];
+        state.ttsRate = next;
+        rateBtn.textContent = `${next.toFixed(1)}x`;
+        saveState();
+      });
+
+      // Bottom tabs
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Flash events
+      document.querySelectorAll('.flash-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          flashFilter = btn.dataset.ffilter;
+          document.querySelectorAll('.flash-filter-btn').forEach(b => {
+            b.className = b === btn
+              ? 'flash-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500 text-white transition-colors'
+              : 'flash-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors';
+          });
+        });
+      });
+
+      document.querySelectorAll('.flash-dur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          flashDuration = Number(btn.dataset.fdur);
+          document.querySelectorAll('.flash-dur-btn').forEach(b => {
+            b.className = b === btn
+              ? 'flash-dur-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white transition-colors'
+              : 'flash-dur-btn px-2 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors';
+          });
+        });
+      });
+
+      document.getElementById('btn-flash-start').addEventListener('click', triggerFlash);
+      document.getElementById('flash-card').addEventListener('click', () => {
+        if (flashPhase === 'IDLE' || flashPhase === 'REVEALED') triggerFlash();
+        else if (flashPhase === 'HIDDEN') revealFlash();
+      });
+      document.getElementById('btn-flash-audio').addEventListener('click', () => {
+        if (flashCurrent) speakJP(flashCurrent.w);
+      });
+      document.getElementById('btn-flash-reveal').addEventListener('click', revealFlash);
+      document.getElementById('btn-flash-miss').addEventListener('click', () => answerFlash(false));
+      document.getElementById('btn-flash-ok').addEventListener('click', () => answerFlash(true));
+
+      document.addEventListener('keydown', e => {
+        if (e.code === 'Space' && !document.getElementById('tab-flash').classList.contains('hidden')) {
+          e.preventDefault();
+          if (flashPhase === 'IDLE' || flashPhase === 'REVEALED') triggerFlash();
+          else if (flashPhase === 'HIDDEN') revealFlash();
+        }
+      });
+
+      // Chunks events
+      document.querySelectorAll('.chunk-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chunkFilter = btn.dataset.cfilter;
+          chunkIndex = 0;
+          chunkShowSplit = false;
+          chunkShowTr = false;
+          document.querySelectorAll('.chunk-filter-btn').forEach(b => {
+            b.className = b === btn
+              ? 'chunk-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500 text-white transition-colors whitespace-nowrap'
+              : 'chunk-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#a1a1aa] hover:text-white transition-colors whitespace-nowrap';
+          });
+          renderChunk();
+        });
+      });
+
+      document.getElementById('btn-chunk-toggle').addEventListener('click', () => {
+        chunkShowSplit = !chunkShowSplit;
+        renderChunk();
+      });
+      document.getElementById('btn-chunk-tr').addEventListener('click', () => {
+        chunkShowTr = !chunkShowTr;
+        renderChunk();
+      });
+      document.getElementById('btn-chunk-audio').addEventListener('click', () => {
+        const pool = getChunkPool();
+        if (pool[chunkIndex]) speakJP(pool[chunkIndex].chunks.map(c => c.t).join(''));
+      });
+      document.getElementById('btn-chunk-next').addEventListener('click', () => {
+        const pool = getChunkPool();
+        chunkIndex = (chunkIndex + 1) % pool.length;
+        chunkShowSplit = false;
+        chunkShowTr = false;
+        state.readCount += 1;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        saveState();
+        renderChunk();
+      });
+      renderChunk();
+
+      // RSVP events
+      document.querySelectorAll('.rsvp-speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rsvpSpeed = Number(btn.dataset.rspeed);
+          document.querySelectorAll('.rsvp-speed-btn').forEach(b => {
+            b.className = b === btn
+              ? 'rsvp-speed-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500 text-white transition-colors'
+              : 'rsvp-speed-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#a1a1aa] hover:text-white transition-colors';
+          });
+        });
+      });
+
+      document.getElementById('btn-rsvp-play').addEventListener('click', () => playRsvp(false));
+      document.getElementById('btn-rsvp-pause').addEventListener('click', () => {
+        stopRsvp();
+        document.getElementById('rsvp-status').textContent = 'En pause';
+      });
+      document.getElementById('btn-rsvp-replay').addEventListener('click', () => playRsvp(true));
+      document.getElementById('btn-rsvp-reveal').addEventListener('click', () => {
+        document.getElementById('rsvp-reveal-box').classList.toggle('hidden');
+      });
+      document.getElementById('btn-rsvp-audio').addEventListener('click', () => {
+        speakJP(RSVP_SENTENCES[rsvpIndex].blocks.join(''));
+      });
+      document.getElementById('btn-rsvp-next').addEventListener('click', () => loadRsvpSentence(rsvpIndex + 1));
+      renderRsvpMeta();
+    });
+  </script>
+</body>
+</html>
